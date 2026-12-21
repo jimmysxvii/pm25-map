@@ -28,7 +28,9 @@ flowchart LR
    - ฤดูกาลเข้ารหัสด้วย sin/cos ของวันในปี
    - **target** = ค่า PM2.5 เฉลี่ยของวันถัดไป
 3. **ฝึกและประเมินโมเดล** (`train_model.py`, `ablation.py`)
-4. **แสดงผล** (`app.py`) แผนที่ฝุ่นตามระดับสีของไทย + จุดไฟ, พยากรณ์วันถัดไป, เปรียบเทียบโมเดล, กราฟรายเดือน
+4. **แสดงผล** มี 2 แบบ
+   - `web/` เว็บ static สำหรับผู้ใช้ทั่วไป (Leaflet + Chart.js) อ่าน `web/data.json` ที่ `export_web.py` สร้าง จึงไม่ต้องมีเซิร์ฟเวอร์ deploy บน Vercel ได้ (ตั้ง Root Directory = `web`)
+   - `app.py` แดชบอร์ด Streamlit สำหรับวิเคราะห์ เช่น เปรียบเทียบโมเดลและกราฟรายเดือน
 5. **อัตโนมัติ** (`.github/workflows/update-data.yml`) รันขั้น 1–2 ทุก 6 ชม. แล้ว commit CSV กลับเข้า repo ไฟล์ SQLite (~48 MB) ใหญ่เกินจะใส่ git จึงเก็บไว้ใน Actions cache
 
 ## ผลลัพธ์
@@ -72,6 +74,7 @@ python build_features.py
 python export_hotspots.py
 python train_model.py
 python ablation.py              # ทดสอบว่าจุดความร้อนช่วยไหม
+python export_web.py            # สร้างข้อมูลให้หน้าเว็บ แล้วเปิด: cd web && python -m http.server
 python check_data.py            # ตรวจความครบถ้วนของข้อมูล
 ```
 
@@ -86,6 +89,8 @@ python check_data.py            # ตรวจความครบถ้วน�
 | `train_model.py` | ฝึกและเปรียบเทียบโมเดล |
 | `ablation.py` | ทดสอบผลของข้อมูลจุดความร้อน |
 | `export_hotspots.py` | ส่งออกจุดความร้อนเป็น CSV ขนาดเล็กให้หน้าเว็บ |
+| `export_web.py` | สร้าง `web/data.json` (ค่าล่าสุด, พยากรณ์, 30 วันย้อนหลัง, จุดไฟ 7 วัน) |
+| `web/index.html` | หน้าเว็บ static |
 | `check_data.py` | รายงานความครบถ้วนของข้อมูล |
 | `app.py` | หน้าเว็บ Streamlit |
 
