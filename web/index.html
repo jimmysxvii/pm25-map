@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ฝุ่นเพชรบูรณ์ · พยากรณ์ PM2.5 วันถัดไป</title>
-<meta name="description" content="แผนที่และพยากรณ์ฝุ่น PM2.5 วันถัดไป เพชรบูรณ์ พิษณุโลก เลย ชัยภูมิ นครสวรรค์ อัปเดตอัตโนมัติทุก 6 ชั่วโมง">
+<meta name="description" content="แผนที่และพยากรณ์ฝุ่น PM2.5 วันถัดไป เพชรบูรณ์ พิษณุโลก พิจิตร เลย ชัยภูมิ นครสวรรค์ อัปเดตอัตโนมัติทุก 6 ชั่วโมง">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230f6b4f'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,16 +14,24 @@
 :root{
   --bg:#f4f6f5; --card:#ffffff; --text:#17201c; --muted:#5d6b64; --line:#dde3e0;
   --brand:#0f6b4f; --brand-soft:#e3f1ec; --shadow:0 6px 24px rgba(15,40,30,.08);
-  --b1:#2f8fe0; --b2:#3bb54a; --b3:#f2c40f; --b4:#f08a24; --b5:#e0393e;
+  --b1:#1f74c9; --b2:#3bb54a; --b3:#f2c40f; --b4:#f08a24; --b5:#cf2e33;
+  --b1-fg:#ffffff; --b2-fg:#0b2412; --b3-fg:#2a2000; --b4-fg:#2a1200; --b5-fg:#ffffff;
+  --focus:#0f6b4f;
 }
 [data-theme="dark"]{
   --bg:#0f1513; --card:#18201d; --text:#e7efeb; --muted:#9aaba3; --line:#2a3531;
   --brand:#4cc49a; --brand-soft:#1d2f28; --shadow:0 6px 24px rgba(0,0,0,.35);
+  --focus:#7fe0bd;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
-a{color:var(--brand)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55;font-variant-numeric:tabular-nums}
+::selection{background:var(--brand);color:#fff}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+button{font:inherit}
+.ico{width:1em;height:1em;flex:none;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+a{color:var(--brand);text-underline-offset:3px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
 
 /* header */
@@ -43,6 +51,11 @@ nav a:hover{background:var(--brand-soft);color:var(--brand)}
 .map-card{position:relative;margin:18px 0 0;border:2px solid var(--brand);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
 #map{height:min(620px,74vh);width:100%}
 .leaflet-container{font-family:inherit;background:var(--bg)}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.85) brightness(.8) contrast(.85)}
+.leaflet-tile-pane{filter:grayscale(.35)}
+.leaflet-bar a{background:var(--card);color:var(--text);border-color:var(--line)}
+.leaflet-bar a:hover{background:var(--brand-soft);color:var(--brand)}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--card) 85%,transparent)!important;color:var(--muted)}
 .pm-marker{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .15s}
 .pm-marker.sel{border-color:#111;transform:scale(1.12)}
 .pm-marker small{display:block;font-size:.62rem;font-weight:500;margin-top:-6px;opacity:.95}
@@ -50,8 +63,10 @@ nav a:hover{background:var(--brand-soft);color:var(--brand)}
 
 /* tools on the map */
 .tools{position:absolute;top:14px;right:14px;z-index:500;display:flex;flex-direction:column;gap:8px}
-.tool{min-width:44px;height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;box-shadow:var(--shadow);font:inherit;font-size:.85rem;font-weight:600}
+.tool{display:flex;align-items:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;box-shadow:var(--shadow);font:inherit;font-size:.85rem;font-weight:600}
 .tool.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tool:hover,.icon-btn:hover{border-color:var(--brand)}
+.seg button:hover:not(.on){color:var(--text)}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;box-shadow:var(--shadow)}
 .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;padding:7px 10px;border-radius:11px;cursor:pointer}
 .seg button.on{background:var(--brand);color:#fff}
@@ -68,7 +83,9 @@ nav a:hover{background:var(--brand-soft);color:var(--brand)}
 .ring{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.05rem}
 .st h3{margin:0;font-size:.98rem}
 .st .sub{font-size:.8rem;color:var(--muted)}
-.st .meta{display:flex;gap:10px;font-size:.8rem;color:var(--muted);margin-top:2px}
+.st .meta{display:flex;gap:12px;font-size:.8rem;color:var(--muted);margin-top:2px}
+.st .meta{flex-wrap:wrap;row-gap:2px}
+.st .meta > span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .open-panel{position:absolute;top:50%;left:0;z-index:499;transform:translateY(-50%);border:1px solid var(--line);border-left:0;background:var(--card);color:var(--text);border-radius:0 12px 12px 0;padding:10px 12px;cursor:pointer;font:inherit;font-weight:600;box-shadow:var(--shadow)}
 
 /* strip */
@@ -100,36 +117,50 @@ section{margin:22px 0}
 .chip span{color:var(--muted);font-size:.76rem}
 .grid2{display:grid;grid-template-columns:1fr 1.6fr;gap:18px}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}}
-.hero{border-radius:20px;padding:24px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;min-height:260px}
+.hero{border-radius:20px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;min-height:260px}
 .hero .k{opacity:.92}
 .hero .v{font-size:4.2rem;font-weight:700;line-height:1}
 .hero .v small{font-size:1.1rem;font-weight:500}
 .hero .l{font-size:1.3rem;font-weight:600;margin-top:4px}
-.hero .a{margin-top:10px;background:rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;font-size:.95rem}
+.hero .a{margin-top:10px;background:color-mix(in srgb,currentColor 12%,transparent);border-radius:12px;padding:10px 12px;font-size:.95rem}
 .hero .row{display:flex;gap:16px;margin-top:14px;font-size:.88rem;opacity:.95;flex-wrap:wrap}
 .sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .sec-title h2{margin:0;font-size:1.15rem}
 .sec-title span{color:var(--muted);font-size:.85rem}
 .chart-box{position:relative;height:280px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
-@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}}
-@media (max-width:520px){.steps{grid-template-columns:1fr}}
-.step{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px}
-.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;margin-bottom:8px}
-.step h3{margin:0 0 4px;font-size:.98rem}
-.step p{margin:0;font-size:.86rem;color:var(--muted)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
-@media (max-width:620px){.stats{grid-template-columns:1fr}}
-.stat{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px}
-.stat b{display:block;font-size:1.6rem;color:var(--brand)}
-.stat span{font-size:.85rem;color:var(--muted)}
-.note{margin-top:14px;border-left:4px solid var(--b4);background:var(--bg);border-radius:10px;padding:10px 14px;font-size:.88rem;color:var(--muted)}
+.about{display:grid;grid-template-columns:1.25fr 1fr;gap:28px}
+@media (max-width:900px){.about{grid-template-columns:1fr}}
+.about h3{font-size:.95rem;margin:0 0 8px}
+.flow{list-style:none;margin:0;padding:0;counter-reset:s}
+.flow li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.flow li:first-child{border-top:0;padding-top:0}
+.flow li::before{content:counter(s);grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--brand);color:var(--brand);font-size:.78rem;font-weight:700;display:grid;place-items:center}
+.flow b{font-size:.95rem}
+.flow span{font-size:.86rem;color:var(--muted)}
+.perf{width:100%;border-collapse:collapse;font-size:.9rem}
+.perf th,.perf td{text-align:left;padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
+.perf tr:first-child th,.perf tr:first-child td{border-top:0;padding-top:0}
+.perf th{font-weight:500;color:var(--muted);padding-right:14px}
+.perf td{font-weight:600;white-space:nowrap}
+.note{margin-top:18px;border:1px solid color-mix(in srgb,var(--b4) 55%,var(--line));background:color-mix(in srgb,var(--b4) 9%,var(--card));border-radius:12px;padding:10px 14px;font-size:.88rem;color:var(--text)}
 footer{margin:30px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .err{padding:40px;text-align:center;color:var(--muted)}
+.loading{position:absolute;inset:0;z-index:600;display:grid;place-items:center;background:var(--bg);color:var(--muted);transition:opacity .3s ease-out}
+.loading.done{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0Z"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
 <header>
   <div class="wrap bar">
     <a class="logo" href="#top"><span class="logo-mark"></span><span>ฝุ่นเพชรบูรณ์<small>พยากรณ์ PM2.5 วันถัดไป</small></span></a>
@@ -138,7 +169,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <a href="#detail">พยากรณ์</a>
       <a href="#about">วิธีการทำงาน</a>
       <a href="https://github.com/jimmysxvii/pm25-map" target="_blank" rel="noopener">GitHub</a>
-      <button class="icon-btn" id="theme" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดมืด/สว่าง">🌙</button>
+      <button class="icon-btn" id="theme" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดมืด/สว่าง"><svg class="ico"><use href="#i-moon"/></svg></button>
     </nav>
   </div>
 </header>
@@ -146,22 +177,23 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <main class="wrap" id="top">
   <div class="map-card" id="map-sec">
     <div id="map" role="region" aria-label="แผนที่ค่าฝุ่น PM2.5"></div>
+    <div class="loading" id="loading" role="status">กำลังโหลดข้อมูลฝุ่นล่าสุด…</div>
 
     <aside class="panel" id="panel">
       <div class="panel-head">
         <h2>คุณภาพอากาศรายจังหวัด</h2>
-        <button class="icon-btn" id="close-panel" aria-label="ปิดรายการ">‹</button>
+        <button class="icon-btn" id="close-panel" aria-label="ปิดรายการจังหวัด"><svg class="ico"><use href="#i-left"/></svg></button>
       </div>
       <div class="panel-list" id="list"></div>
     </aside>
-    <button class="open-panel" id="open-panel" hidden>› ดูข้อมูล</button>
+    <button class="open-panel" id="open-panel" hidden><svg class="ico"><use href="#i-right"/></svg> ดูข้อมูล</button>
 
     <div class="tools">
       <div class="seg" role="group" aria-label="ค่าที่แสดงบนแผนที่">
-        <button id="m-today" class="on">วันนี้</button>
-        <button id="m-tmr">พรุ่งนี้</button>
+        <button id="m-today" class="on" aria-pressed="true">วันนี้</button>
+        <button id="m-tmr" aria-pressed="false">พรุ่งนี้</button>
       </div>
-      <button class="tool on" id="t-fire" title="แสดง/ซ่อนจุดความร้อน">🔥 จุดความร้อน</button>
+      <button class="tool on" id="t-fire" aria-pressed="true" title="แสดง/ซ่อนจุดความร้อน"><svg class="ico"><use href="#i-fire"/></svg><span id="t-fire-label">จุดความร้อน</span></button>
     </div>
 
     <div class="strip" id="strip"></div>
@@ -180,7 +212,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section id="detail">
     <div class="grid2">
-      <div class="hero" id="hero"></div>
+      <div class="hero" id="hero" aria-live="polite" style="background:var(--line)"></div>
       <div class="card">
         <div class="sec-title"><h2 id="chart-title">ย้อนหลัง 30 วัน</h2><span>เส้นประ = ค่าพยากรณ์พรุ่งนี้</span></div>
         <div class="chart-box"><canvas id="chart"></canvas></div>
@@ -191,16 +223,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <section id="about">
     <div class="card">
       <div class="sec-title"><h2>ระบบนี้ทำงานยังไง</h2><span id="updated"></span></div>
-      <div class="steps">
-        <div class="step"><h3>เก็บข้อมูลอัตโนมัติ</h3><p>GitHub Actions ดึงค่าฝุ่น สภาพอากาศ (Open-Meteo) และจุดความร้อนจากดาวเทียม (NASA FIRMS) ทุก 6 ชั่วโมง</p></div>
-        <div class="step"><h3>สร้างตัวแปร</h3><p>รวมเป็นรายวัน: ฝุ่นย้อนหลัง 1–7 วัน ลม ความชื้น ฝน จำนวนจุดไฟในรัศมี 50–200 กม. และฤดูกาล</p></div>
-        <div class="step"><h3>พยากรณ์</h3><p>โมเดล Ridge ทายค่าเฉลี่ยของวันถัดไป ทดสอบกับข้อมูลปี 2026 ที่โมเดลไม่เคยเห็น</p></div>
-        <div class="step"><h3>แสดงผล</h3><p>ส่งออกเป็น JSON ขนาดเล็ก หน้าเว็บนี้เป็น static site จึงโหลดเร็วและไม่ต้องมีเซิร์ฟเวอร์</p></div>
-      </div>
-      <div class="stats">
-        <div class="stat"><b id="s-mae">3.61</b><span>ความคลาดเคลื่อนเฉลี่ย (MAE, µg/m³) ปี 2026</span></div>
-        <div class="stat"><b id="s-gain">~9%</b><span>แม่นกว่าการใช้ค่าวันนี้ทายพรุ่งนี้</span></div>
-        <div class="stat"><b>~0.1%</b><span>ความแม่นที่เพิ่มขึ้นจากข้อมูลจุดความร้อน (แทบไม่ช่วย)</span></div>
+      <div class="about">
+        <ol class="flow">
+          <li><b>เก็บข้อมูลอัตโนมัติ</b><span>GitHub Actions ดึงค่าฝุ่น สภาพอากาศ (Open-Meteo) และจุดความร้อนจากดาวเทียม (NASA FIRMS) ทุก 6 ชั่วโมง</span></li>
+          <li><b>สร้างตัวแปร</b><span>รวมเป็นรายวัน: ฝุ่นย้อนหลัง 1–7 วัน ลม ความชื้น ฝน จำนวนจุดไฟในรัศมี 50–200 กม. และฤดูกาล</span></li>
+          <li><b>พยากรณ์</b><span>โมเดล Ridge ทายค่าเฉลี่ยของวันถัดไป ทดสอบกับข้อมูลปี 2026 ที่โมเดลไม่เคยเห็น</span></li>
+          <li><b>แสดงผล</b><span>ส่งออกเป็น JSON ขนาดเล็ก หน้าเว็บนี้เป็น static site จึงโหลดเร็วและไม่ต้องมีเซิร์ฟเวอร์</span></li>
+        </ol>
+        <div>
+          <h3>ความแม่นของโมเดล (ทดสอบปี 2026)</h3>
+          <table class="perf">
+            <tr><th>คลาดเคลื่อนเฉลี่ย (MAE)</th><td><span id="s-mae">3.61</span> µg/m³</td></tr>
+            <tr><th>เทียบกับใช้ค่าวันนี้ทายพรุ่งนี้</th><td>แม่นกว่า <span id="s-gain">~9%</span></td></tr>
+            <tr><th>ผลจากข้อมูลจุดความร้อน</th><td>~0.1% (แทบไม่ช่วย)</td></tr>
+          </table>
+        </div>
       </div>
       <div class="note"><b>ข้อจำกัด:</b> ค่า PM2.5 มาจากโมเดลบรรยากาศ CAMS ไม่ใช่สถานีวัดจริง และมีความละเอียดหยาบ ช่วงฤดูเผาอาจต่ำกว่าค่าที่สถานีวัดได้ ใช้ประกอบการตัดสินใจเบื้องต้นเท่านั้น ข้อมูลทางการดูได้ที่ <a href="http://air4thai.pcd.go.th/" target="_blank" rel="noopener">Air4Thai</a></div>
     </div>
@@ -209,7 +246,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <div>ข้อมูล: Open-Meteo (CAMS), NASA FIRMS VIIRS · แผนที่ © OpenStreetMap, CARTO</div>
+    <div>ข้อมูล: Open-Meteo (CAMS), NASA FIRMS VIIRS · แผนที่ © OpenStreetMap contributors · ขอบเขตจังหวัด: thailand.json (MIT)</div>
     <div><a href="https://github.com/jimmysxvii/pm25-map" target="_blank" rel="noopener">ซอร์สโค้ดบน GitHub</a></div>
   </div>
 </footer>
@@ -229,6 +266,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const band = (v) => BANDS.find((b) => v <= b.max);
   const colorOf = (v) => css(band(v).c);
+  const fgOf = (v) => css(band(v).c + "-fg");
+  const icon = (id) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const TH_DAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
   const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
   const parse = (s) => new Date(s + "T00:00:00");
@@ -241,20 +280,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   let theme = "light";
   try { theme = localStorage.getItem("pm-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
   root.dataset.theme = theme;
-  document.getElementById("theme").textContent = theme === "dark" ? "☀️" : "🌙";
+  document.getElementById("theme").innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${theme === "dark" ? "sun" : "moon"}"/></svg>`;
 
-  let data, map, tiles, markers = {}, fireLayer, chart, sel = "phetchabun", mode = "today";
+  let data, map, tiles, provLayer, markers = {}, fireLayer, chart, sel = "phetchabun", mode = "today";
 
-  const map_tiles = () => theme === "dark"
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  // OpenStreetMap tiles (no key). Dark mode inverts them with CSS.
+  const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
   function initMap() {
-    map = L.map("map", {zoomControl: false, attributionControl: true}).setView([16.3, 101.0], 8);
-    tiles = L.tileLayer(map_tiles(), {maxZoom: 13, subdomains: "abcd",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+    map = L.map("map", {zoomControl: false, attributionControl: true, zoomSnap: 0.25}).setView([16.3, 101.0], 8);
+    tiles = L.tileLayer(TILE_URL, {maxZoom: 13,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+    provLayer = L.geoJSON(null, {style: provStyle, onEachFeature: (f, layer) => layer.on("click", () => select(f.properties.id, true))}).addTo(map);
     L.control.zoom({position: "bottomright"}).addTo(map);
     fireLayer = L.layerGroup().addTo(map);
+  }
+
+  function valueOf(id) {
+    const p = data && data.provinces.find((x) => x.id === id);
+    return p ? (mode === "today" ? p.pm25 : p.forecast) : null;
+  }
+
+  function provStyle(f) {
+    const v = valueOf(f.properties.id), on = f.properties.id === sel;
+    const c = v == null ? "#888" : colorOf(v);
+    return {color: on ? css("--text") : c, weight: on ? 3 : 1.5, fillColor: c, fillOpacity: on ? .38 : .24};
   }
 
   function markerIcon(p) {
@@ -262,12 +312,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     const size = p.id === sel ? 64 : 56;
     return L.divIcon({
       className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2],
-      html: `<div class="pm-marker${p.id === sel ? " sel" : ""}" style="width:${size}px;height:${size}px;background:${colorOf(v)}">
+      html: `<div class="pm-marker${p.id === sel ? " sel" : ""}" style="width:${size}px;height:${size}px;background:${colorOf(v)};color:${fgOf(v)}">
                <div style="text-align:center">${v.toFixed(1)}<small>${p.name}</small></div></div>`,
     });
   }
 
   function drawMarkers() {
+    if (provLayer) provLayer.setStyle(provStyle);
     data.provinces.forEach((p) => {
       if (!markers[p.id]) {
         markers[p.id] = L.marker([p.lat, p.lon], {icon: markerIcon(p), keyboard: true, title: p.name})
@@ -289,10 +340,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     document.getElementById("list").innerHTML = data.provinces.map((p) => {
       const v = mode === "today" ? p.pm25 : p.forecast;
       return `<div class="st${p.id === sel ? " sel" : ""}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.name} ${v} ไมโครกรัมต่อลูกบาศก์เมตร">
-        <div class="ring" style="background:${colorOf(v)}">${Math.round(v)}</div>
+        <div class="ring" style="background:${colorOf(v)};color:${fgOf(v)}">${Math.round(v)}</div>
         <div><h3>จ.${p.name}</h3>
           <div class="sub">${band(v).label} · ${mode === "today" ? "วันนี้" : "พยากรณ์พรุ่งนี้"}</div>
-          <div class="meta"><span>🌡 ${p.temp ?? "–"}°C</span><span>💨 ${p.wind ?? "–"} km/h</span><span>💧 ${p.rh ?? "–"}%</span></div>
+          <div class="meta"><span>${icon("temp")}<span class="sr">อุณหภูมิ</span>${p.temp ?? "–"}°C</span><span>${icon("wind")}<span class="sr">ลม</span>${p.wind ?? "–"} km/h</span><span>${icon("drop")}<span class="sr">ความชื้น</span>${p.rh ?? "–"}%</span></div>
         </div></div>`;
     }).join("");
     document.querySelectorAll(".st").forEach((el) => {
@@ -307,10 +358,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     const cells = past.map((h, i) => {
       const d = parse(h.date);
       const lab = i === past.length - 1 ? "วันนี้" : TH_DAYS[d.getDay()];
-      return `<div class="cell" style="background:${colorOf(h.pm25)}" title="${fmtLong(d)}: ${h.pm25}">${lab}<b>${Math.round(h.pm25)}</b>${fmtShort(d)}</div>`;
+      return `<div class="cell" style="background:${colorOf(h.pm25)};color:${fgOf(h.pm25)}" title="${fmtLong(d)}: ${h.pm25}">${lab}<b>${Math.round(h.pm25)}</b>${fmtShort(d)}</div>`;
     });
     const t = addDays(p.date, 1);
-    cells.push(`<div class="cell fc" style="background:${colorOf(p.forecast)}" title="พยากรณ์ ${fmtLong(t)}: ${p.forecast}">พรุ่งนี้<b>${Math.round(p.forecast)}</b>${fmtShort(t)}</div>`);
+    cells.push(`<div class="cell fc" style="background:${colorOf(p.forecast)};color:${fgOf(p.forecast)}" title="พยากรณ์ ${fmtLong(t)}: ${p.forecast}">พรุ่งนี้<b>${Math.round(p.forecast)}</b>${fmtShort(t)}</div>`);
     document.getElementById("strip").innerHTML =
       `<div class="strip-head"><b>จ.${p.name}<span class="long">: 6 วันล่าสุด</span> + พยากรณ์พรุ่งนี้</b><span>µg/m³</span></div><div class="cells">${cells.join("")}</div>`;
   }
@@ -320,7 +371,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     const diff = p.forecast - p.pm25;
     const trend = Math.abs(diff) < 0.5 ? "ใกล้เคียงวันนี้" : diff > 0 ? `สูงขึ้นจากวันนี้ ${diff.toFixed(1)}` : `ลดลงจากวันนี้ ${(-diff).toFixed(1)}`;
     const el = document.getElementById("hero");
-    el.style.background = `linear-gradient(135deg, ${colorOf(p.forecast)}, color-mix(in srgb, ${colorOf(p.forecast)} 70%, #000))`;
+    el.style.background = colorOf(p.forecast);
+    el.style.color = fgOf(p.forecast);
     el.innerHTML = `<div><div class="k">พยากรณ์ จ.${p.name} · ${fmtLong(t)}</div>
         <div class="v">${p.forecast.toFixed(0)} <small>µg/m³</small></div>
         <div class="l">${b.label}</div><div class="a">${b.advice}</div></div>
@@ -356,15 +408,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   }
 
   function fitAll() {
-    const b = L.latLngBounds(data.provinces.map((p) => [p.lat, p.lon]));
+    const b = provLayer && provLayer.getLayers().length ? provLayer.getBounds()
+      : L.latLngBounds(data.provinces.map((p) => [p.lat, p.lon]));
     const wide = innerWidth >= 720;
     map.fitBounds(b, {paddingTopLeft: [wide ? 380 : 40, wide ? 30 : 110], paddingBottomRight: [wide ? 80 : 40, wide ? 140 : 150], maxZoom: 9});
   }
 
   function setMode(m) {
     mode = m;
-    document.getElementById("m-today").classList.toggle("on", m === "today");
-    document.getElementById("m-tmr").classList.toggle("on", m === "tmr");
+    [["m-today", "today"], ["m-tmr", "tmr"]].forEach(([id, v]) => {
+      const b = document.getElementById(id); b.classList.toggle("on", m === v); b.setAttribute("aria-pressed", String(m === v));
+    });
     drawMarkers(); drawList();
   }
 
@@ -377,12 +431,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     document.getElementById("m-today").onclick = () => setMode("today");
     document.getElementById("m-tmr").onclick = () => setMode("tmr");
     const fb = document.getElementById("t-fire");
-    fb.onclick = () => { const on = !fb.classList.contains("on"); fb.classList.toggle("on", on); on ? fireLayer.addTo(map) : map.removeLayer(fireLayer); };
+    fb.onclick = () => { const on = !fb.classList.contains("on"); fb.classList.toggle("on", on); fb.setAttribute("aria-pressed", String(on)); on ? fireLayer.addTo(map) : map.removeLayer(fireLayer); };
     document.getElementById("theme").onclick = () => {
       theme = theme === "dark" ? "light" : "dark"; root.dataset.theme = theme;
       try { localStorage.setItem("pm-theme", theme); } catch (e) {}
-      document.getElementById("theme").textContent = theme === "dark" ? "☀️" : "🌙";
-      tiles.setUrl(map_tiles()); select(sel, false);
+      document.getElementById("theme").innerHTML = icon(theme === "dark" ? "sun" : "moon");
+      select(sel, false);
     };
   }
 
@@ -390,14 +444,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   fetch("data.json", {cache: "no-cache"}).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
     data = d;
     const fires = d.hotspots.length;
-    document.getElementById("t-fire").textContent = `🔥 จุดความร้อน (${fires})`;
+    document.getElementById("t-fire-label").textContent = `จุดความร้อน (${fires})`;
     document.getElementById("t-fire").title = `จุดความร้อน ${d.hotspot_days} วันล่าสุด: ${fires} จุด`;
     document.getElementById("updated").textContent = `ข้อมูลล่าสุด ${fmtLong(parse(d.latest_date))}`;
-    document.getElementById("s-mae").textContent = d.model.mae.toFixed(2);
-    document.getElementById("s-gain").textContent = `~${Math.round((1 - d.model.mae / d.model.baseline_mae) * 100)}%`;
+    if (d.model.mae != null) {
+      document.getElementById("s-mae").textContent = d.model.mae.toFixed(2);
+      document.getElementById("s-gain").textContent = `~${Math.round((1 - d.model.mae / d.model.baseline_mae) * 100)}%`;
+    }
     drawFires(); select(sel, false); fitAll();
+    document.getElementById("loading").classList.add("done");
+    fetch("provinces.geojson").then((r) => r.json()).then((g) => { provLayer.addData(g); provLayer.setStyle(provStyle); provLayer.bringToBack(); fitAll(); }).catch(() => {});
   }).catch((e) => {
-    document.getElementById("map").innerHTML = `<div class="err">โหลดข้อมูลไม่สำเร็จ (${e.message}) ลองรีเฟรชหน้าอีกครั้ง</div>`;
+    document.getElementById("loading").textContent = `โหลดข้อมูลไม่สำเร็จ (${e.message}) ลองรีเฟรชหน้าอีกครั้ง`;
   });
 })();
 </script>

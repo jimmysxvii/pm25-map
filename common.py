@@ -14,6 +14,7 @@ LOCATIONS = {
     "loei": (17.49, 101.73),
     "chaiyaphum": (15.81, 102.03),
     "nakhon_sawan": (15.70, 100.14),
+    "phichit": (16.44, 100.35),
 }
 
 # Bounding box for hotspot search: west, south, east, north

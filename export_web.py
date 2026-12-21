@@ -18,13 +18,25 @@ DATA = ROOT / "data"
 OUT = ROOT / "web" / "data.json"
 
 THAI = {"phetchabun": "เพชรบูรณ์", "phitsanulok": "พิษณุโลก", "loei": "เลย",
-        "chaiyaphum": "ชัยภูมิ", "nakhon_sawan": "นครสวรรค์"}
+        "chaiyaphum": "ชัยภูมิ", "nakhon_sawan": "นครสวรรค์", "phichit": "พิจิตร"}
 HISTORY_DAYS = 30
 HOTSPOT_DAYS = 7
 
 
 def r1(x):
     return None if pd.isna(x) else round(float(x), 1)
+
+
+def model_metrics():
+    """MAE of Ridge vs. 'tomorrow = today' on the time-based test set written by train_model.py."""
+    p = DATA / "predictions.csv"
+    if not p.exists():
+        return {"name": "Ridge", "mae": None, "baseline_mae": None, "test_period": None}
+    pr = pd.read_csv(p, parse_dates=["date"]).dropna(subset=["target", "ridge", "persistence"])
+    mae = (pr["ridge"] - pr["target"]).abs().mean()
+    base = (pr["persistence"] - pr["target"]).abs().mean()
+    return {"name": "Ridge", "mae": round(float(mae), 2), "baseline_mae": round(float(base), 2),
+            "test_period": f"{pr['date'].min():%Y-%m-%d}..{pr['date'].max():%Y-%m-%d}"}
 
 
 def main():
@@ -63,7 +75,7 @@ def main():
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="minutes"),
         "latest_date": latest.strftime("%Y-%m-%d"),
-        "model": {"name": "Ridge", "mae": 3.61, "baseline_mae": 3.97, "test_period": "2026"},
+        "model": model_metrics(),
         "provinces": provinces,
         "hotspots": hotspots,
         "hotspot_days": HOTSPOT_DAYS,
