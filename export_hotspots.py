@@ -1,6 +1,6 @@
 """Export only the hotspot columns the dashboard needs from data/pm25.db to a small CSV.
 
-The Streamlit app reads data/hotspots_app.csv, so the 48 MB SQLite file never has to go on GitHub.
+export_web.py reads data/hotspots_app.csv, so the 48 MB SQLite file never has to go on GitHub.
 Usage:  python export_hotspots.py
 """
 import sqlite3

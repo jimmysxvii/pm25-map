@@ -1,5 +1,7 @@
 # PM2.5 + Hotspot: เพชรบูรณ์และจังหวัดรอบข้าง
 
+**🌐 เว็บไซต์: https://pm25-map.vercel.app/** (อัปเดตอัตโนมัติทุก 6 ชั่วโมง)
+
 ระบบเก็บข้อมูลฝุ่น PM2.5 สภาพอากาศ และจุดความร้อนจากดาวเทียมแบบอัตโนมัติ ใช้พยากรณ์ค่า PM2.5 ของวันถัดไป และใช้ตอบคำถามว่า **"ข้อมูลจุดความร้อน (ไฟป่า/การเผา) ช่วยให้ทายฝุ่นได้แม่นขึ้นจริงไหม"**
 
 *An automated pipeline that collects PM2.5, weather and satellite fire hotspots for 6 provinces in lower-northern Thailand, forecasts next-day PM2.5, and tests whether hotspot data improves the forecast.*
@@ -15,8 +17,9 @@ flowchart LR
     F[NASA FIRMS<br/>VIIRS hotspots] --> C
     C[(SQLite<br/>pm25.db)] --> D[build_features.py<br/>ตารางรายวัน]
     D --> E[train_model.py<br/>เทียบ 5 โมเดล]
-    D --> G[Streamlit app<br/>แผนที่ + พยากรณ์]
-    E --> G
+    E --> X[export_web.py<br/>data.json]
+    D --> X
+    X --> G[เว็บ static บน Vercel<br/>แผนที่ + พยากรณ์]
     H[GitHub Actions<br/>ทุก 6 ชม.] -.รัน.-> C
 ```
 
@@ -28,9 +31,7 @@ flowchart LR
    - ฤดูกาลเข้ารหัสด้วย sin/cos ของวันในปี
    - **target** = ค่า PM2.5 เฉลี่ยของวันถัดไป
 3. **ฝึกและประเมินโมเดล** (`train_model.py`, `ablation.py`)
-4. **แสดงผล** มี 2 แบบ
-   - `web/` เว็บ static สำหรับผู้ใช้ทั่วไป (Leaflet + Chart.js) อ่าน `web/data.json` ที่ `export_web.py` สร้าง จึงไม่ต้องมีเซิร์ฟเวอร์ deploy บน Vercel ได้ (ตั้ง Root Directory = `web`)
-   - `app.py` แดชบอร์ด Streamlit สำหรับวิเคราะห์ เช่น เปรียบเทียบโมเดลและกราฟรายเดือน
+4. **แสดงผล** (`web/`) เว็บ static (Leaflet + Chart.js) อ่าน `web/data.json` ที่ `export_web.py` สร้าง จึงไม่ต้องมีเซิร์ฟเวอร์ deploy บน Vercel ตามการตั้งค่าใน `vercel.json`
 5. **อัตโนมัติ** (`.github/workflows/update-data.yml`) รันขั้น 1–2 ทุก 6 ชม. แล้ว commit CSV กลับเข้า repo ไฟล์ SQLite (~48 MB) ใหญ่เกินจะใส่ git จึงเก็บไว้ใน Actions cache
 
 ## ผลลัพธ์
@@ -56,7 +57,7 @@ flowchart LR
 - การที่ฝุ่นกับจุดไฟสูงพร้อมกันตามฤดู ไม่ได้พิสูจน์ว่าไฟเป็นสาเหตุของฝุ่น
 
 ## เพิ่มจังหวัด
-1. เพิ่มพิกัดใน `LOCATIONS` (`common.py`) และชื่อไทยใน `THAI` (`export_web.py`, `app.py`)
+1. เพิ่มพิกัดใน `LOCATIONS` (`common.py`) และชื่อไทยใน `THAI` (`export_web.py`)
 2. เพิ่มขอบเขตจังหวัดใน `web/provinces.geojson`
 3. Actions → Update data → Run workflow → ใส่ key ของจังหวัดใหม่ในช่อง `backfill_only` (เช่น `phichit`) เพื่อดึงข้อมูลย้อนหลังตั้งแต่ปี 2023 แล้วระบบจะฝึกโมเดลใหม่ให้เอง
 
@@ -69,7 +70,7 @@ flowchart LR
 pip install -r requirements.txt
 
 # ดูหน้าเว็บด้วยข้อมูลใน repo
-python -m streamlit run app.py
+cd web && python -m http.server 8000   # เปิด http://localhost:8000
 
 # ดึงข้อมูลใหม่ทั้งหมด (ต้องมี FIRMS MAP_KEY ฟรีจาก NASA)
 export FIRMS_MAP_KEY=...        # PowerShell: $env:FIRMS_MAP_KEY="..."
@@ -97,7 +98,6 @@ python check_data.py            # ตรวจความครบถ้วน�
 | `export_web.py` | สร้าง `web/data.json` (ค่าล่าสุด, พยากรณ์, 30 วันย้อนหลัง, จุดไฟ 7 วัน) |
 | `web/index.html` | หน้าเว็บ static |
 | `check_data.py` | รายงานความครบถ้วนของข้อมูล |
-| `app.py` | หน้าเว็บ Streamlit |
 
 ## แหล่งข้อมูล
 - [Open-Meteo](https://open-meteo.com/) Air Quality API (CAMS) และ Historical Weather API

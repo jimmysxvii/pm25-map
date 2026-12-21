@@ -79,6 +79,5 @@ out = test[["location", "date", "pm25", "target"]].copy()
 for k, v in preds.items():
     out[k] = v
 out.to_csv("data/predictions.csv", index=False)
-joblib.dump({"model": hgb, "features": feats_all}, "data/model.joblib")
 joblib.dump({"model": ridge, "features": feats_all}, "data/model_ridge.joblib")
-print("\nsaved data/predictions.csv, data/model.joblib, data/model_ridge.joblib")
+print("\nsaved data/predictions.csv, data/model_ridge.joblib")
