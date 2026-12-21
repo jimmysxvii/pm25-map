@@ -1,5 +1,7 @@
 # PM2.5 + Hotspot: เพชรบูรณ์และจังหวัดรอบข้าง
 
+**🌐 เว็บไซต์: https://pm25-map.vercel.app/** (อัปเดตอัตโนมัติทุก 6 ชั่วโมง)
+
 ระบบเก็บข้อมูลฝุ่น PM2.5 สภาพอากาศ และจุดความร้อนจากดาวเทียมแบบอัตโนมัติ ใช้พยากรณ์ค่า PM2.5 ของวันถัดไป และใช้ตอบคำถามว่า **"ข้อมูลจุดความร้อน (ไฟป่า/การเผา) ช่วยให้ทายฝุ่นได้แม่นขึ้นจริงไหม"**
 
 *An automated pipeline that collects PM2.5, weather and satellite fire hotspots for 6 provinces in lower-northern Thailand, forecasts next-day PM2.5, and tests whether hotspot data improves the forecast.*
