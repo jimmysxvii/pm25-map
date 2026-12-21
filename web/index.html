@@ -43,6 +43,7 @@ nav a:hover{background:var(--brand-soft);color:var(--brand)}
 .map-card{position:relative;margin:18px 0 0;border:2px solid var(--brand);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
 #map{height:min(620px,74vh);width:100%}
 .leaflet-container{font-family:inherit;background:var(--bg)}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .pm-marker{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .15s}
 .pm-marker.sel{border-color:#111;transform:scale(1.12)}
 .pm-marker small{display:block;font-size:.62rem;font-weight:500;margin-top:-6px;opacity:.95}
@@ -209,7 +210,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <div>ข้อมูล: Open-Meteo (CAMS), NASA FIRMS VIIRS · แผนที่ © OpenStreetMap, CARTO</div>
+    <div>ข้อมูล: Open-Meteo (CAMS), NASA FIRMS VIIRS · แผนที่ © OpenStreetMap contributors · ขอบเขตจังหวัด: thailand.json (MIT)</div>
     <div><a href="https://github.com/jimmysxvii/pm25-map" target="_blank" rel="noopener">ซอร์สโค้ดบน GitHub</a></div>
   </div>
 </footer>
@@ -243,18 +244,29 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   root.dataset.theme = theme;
   document.getElementById("theme").textContent = theme === "dark" ? "☀️" : "🌙";
 
-  let data, map, tiles, markers = {}, fireLayer, chart, sel = "phetchabun", mode = "today";
+  let data, map, tiles, provLayer, markers = {}, fireLayer, chart, sel = "phetchabun", mode = "today";
 
-  const map_tiles = () => theme === "dark"
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  // OpenStreetMap tiles (no key). Dark mode inverts them with CSS.
+  const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
   function initMap() {
-    map = L.map("map", {zoomControl: false, attributionControl: true}).setView([16.3, 101.0], 8);
-    tiles = L.tileLayer(map_tiles(), {maxZoom: 13, subdomains: "abcd",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+    map = L.map("map", {zoomControl: false, attributionControl: true, zoomSnap: 0.25}).setView([16.3, 101.0], 8);
+    tiles = L.tileLayer(TILE_URL, {maxZoom: 13,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+    provLayer = L.geoJSON(null, {style: provStyle, onEachFeature: (f, layer) => layer.on("click", () => select(f.properties.id, true))}).addTo(map);
     L.control.zoom({position: "bottomright"}).addTo(map);
     fireLayer = L.layerGroup().addTo(map);
+  }
+
+  function valueOf(id) {
+    const p = data && data.provinces.find((x) => x.id === id);
+    return p ? (mode === "today" ? p.pm25 : p.forecast) : null;
+  }
+
+  function provStyle(f) {
+    const v = valueOf(f.properties.id), on = f.properties.id === sel;
+    const c = v == null ? "#888" : colorOf(v);
+    return {color: on ? css("--text") : c, weight: on ? 3 : 1.5, fillColor: c, fillOpacity: on ? .38 : .24};
   }
 
   function markerIcon(p) {
@@ -268,6 +280,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   }
 
   function drawMarkers() {
+    if (provLayer) provLayer.setStyle(provStyle);
     data.provinces.forEach((p) => {
       if (!markers[p.id]) {
         markers[p.id] = L.marker([p.lat, p.lon], {icon: markerIcon(p), keyboard: true, title: p.name})
@@ -356,7 +369,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   }
 
   function fitAll() {
-    const b = L.latLngBounds(data.provinces.map((p) => [p.lat, p.lon]));
+    const b = provLayer && provLayer.getLayers().length ? provLayer.getBounds()
+      : L.latLngBounds(data.provinces.map((p) => [p.lat, p.lon]));
     const wide = innerWidth >= 720;
     map.fitBounds(b, {paddingTopLeft: [wide ? 380 : 40, wide ? 30 : 110], paddingBottomRight: [wide ? 80 : 40, wide ? 140 : 150], maxZoom: 9});
   }
@@ -382,7 +396,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       theme = theme === "dark" ? "light" : "dark"; root.dataset.theme = theme;
       try { localStorage.setItem("pm-theme", theme); } catch (e) {}
       document.getElementById("theme").textContent = theme === "dark" ? "☀️" : "🌙";
-      tiles.setUrl(map_tiles()); select(sel, false);
+      select(sel, false);
     };
   }
 
@@ -396,6 +410,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     document.getElementById("s-mae").textContent = d.model.mae.toFixed(2);
     document.getElementById("s-gain").textContent = `~${Math.round((1 - d.model.mae / d.model.baseline_mae) * 100)}%`;
     drawFires(); select(sel, false); fitAll();
+    fetch("provinces.geojson").then((r) => r.json()).then((g) => { provLayer.addData(g); provLayer.setStyle(provStyle); provLayer.bringToBack(); fitAll(); }).catch(() => {});
   }).catch((e) => {
     document.getElementById("map").innerHTML = `<div class="err">โหลดข้อมูลไม่สำเร็จ (${e.message}) ลองรีเฟรชหน้าอีกครั้ง</div>`;
   });
