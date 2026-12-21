@@ -28,8 +28,12 @@ def load():
     aq = pd.read_sql("SELECT * FROM air_quality", con, parse_dates=["time"])
     wx = pd.read_sql("SELECT * FROM weather", con, parse_dates=["time"])
     hs = pd.read_sql("SELECT latitude, longitude, acq_date, acq_time, frp FROM hotspots", con)
+    try:
+        cov = pd.read_sql("SELECT MAX(day) AS last FROM hotspot_coverage", con)["last"].iloc[0]
+    except Exception:  # older database without the coverage table
+        cov = None
     con.close()
-    return aq, wx, hs
+    return aq, wx, hs, cov
 
 
 def daily_air_weather(aq, wx):
@@ -70,9 +74,16 @@ def daily_hotspots(hs):
 
 
 def main():
-    aq, wx, hs = load()
+    aq, wx, hs, cov_last = load()
     day = daily_air_weather(aq, wx)
     fires, f_min, f_max = daily_hotspots(hs)
+    # f_max used to be "last day a fire was SEEN". After the burning season FIRMS can return
+    # zero hotspots for weeks, which froze the whole table at that date (bug seen Nov-Dec 2026).
+    # Use "last UTC day FIRMS was QUERIED OK" instead: local day L spans UTC L-1 17:00 .. L 17:00,
+    # so it is fully covered once UTC day L has been fetched.
+    if cov_last:
+        f_max = max(f_max, pd.Timestamp(cov_last))
+    print(f"hotspot coverage until {f_max.date()} (last fire seen {fires['date'].max().date()})")
     df = day.merge(fires, on=["location", "date"], how="left")
 
     # days with no hotspot rows really mean zero fires, but only inside the hotspot coverage window

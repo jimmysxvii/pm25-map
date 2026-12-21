@@ -10,7 +10,7 @@ import argparse
 import csv
 import io
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from common import BBOX, get_db, http_get
 
@@ -39,6 +39,14 @@ def save(con, rows):
     return len(data)
 
 
+def mark_covered(con, start, days, source):
+    """Record that these UTC days were fetched OK, even if FIRMS returned zero hotspots."""
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    rows = [((start + timedelta(days=i)).isoformat(), source, now) for i in range(days)]
+    con.executemany("INSERT OR REPLACE INTO hotspot_coverage (day, source, fetched_at) VALUES (?, ?, ?)", rows)
+    con.commit()
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--start", default="2023-01-01")
@@ -59,6 +67,7 @@ if __name__ == "__main__":
         # Standard-processing archive for older data, near-real-time for the last ~60 days
         source = "VIIRS_SNPP_SP" if cur < recent_cutoff else "VIIRS_SNPP_NRT"
         n = save(con, fetch(key, source, cur, days))
+        mark_covered(con, cur, days, source)
         total += n
         print(f"{cur} +{days}d ({source}): {n} hotspots")
         cur += timedelta(days=days)

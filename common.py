@@ -51,6 +51,13 @@ CREATE TABLE IF NOT EXISTS hotspots (
     daynight TEXT,
     PRIMARY KEY (latitude, longitude, acq_date, acq_time, satellite)
 );
+-- UTC days that FIRMS was successfully queried for. Lets build_features.py tell
+-- "queried, no fires" (= 0) apart from "never queried" (= unknown).
+CREATE TABLE IF NOT EXISTS hotspot_coverage (
+    day TEXT PRIMARY KEY,        -- UTC date, YYYY-MM-DD
+    source TEXT NOT NULL,
+    fetched_at TEXT NOT NULL     -- UTC timestamp of the request
+);
 """
 
 
