@@ -1,0 +1,6 @@
+# The website is the static folder web/. Keep the Python pipeline out of the
+# Vercel upload so Vercel does not try to run app.py as a Python function.
+*.py
+requirements.txt
+data/
+.github/
