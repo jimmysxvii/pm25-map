@@ -51,7 +51,8 @@ nav a:hover{background:var(--brand-soft);color:var(--brand)}
 .map-card{position:relative;margin:18px 0 0;border:2px solid var(--brand);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
 #map{height:min(620px,74vh);width:100%}
 .leaflet-container{font-family:inherit;background:var(--bg)}
-[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.85) brightness(.8) contrast(.85)}
+.leaflet-tile-pane{filter:grayscale(.35)}
 .leaflet-bar a{background:var(--card);color:var(--text);border-color:var(--line)}
 .leaflet-bar a:hover{background:var(--brand-soft);color:var(--brand)}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--card) 85%,transparent)!important;color:var(--muted)}
