@@ -26,6 +26,31 @@ BANDS = [(15, "#2f6fdf", "ดีมาก (≤15)"), (25, "#2e9e5b", "ดี (15
          (75, "#e8731a", "เริ่มมีผลต่อสุขภาพ (37.5-75)"), (1e9, "#d12f2f", "มีผลต่อสุขภาพ (>75)")]
 
 
+ADVICE = {"ดีมาก (≤15)": "อากาศดีมาก ทำกิจกรรมกลางแจ้งได้ตามปกติ",
+          "ดี (15-25)": "อากาศดี ทำกิจกรรมกลางแจ้งได้ตามปกติ",
+          "ปานกลาง (25-37.5)": "กลุ่มเสี่ยง (เด็ก ผู้สูงอายุ ผู้มีโรคทางเดินหายใจ) ควรสังเกตอาการ",
+          "เริ่มมีผลต่อสุขภาพ (37.5-75)": "ควรลดกิจกรรมกลางแจ้ง และสวมหน้ากากเมื่ออยู่ข้างนอก",
+          "มีผลต่อสุขภาพ (>75)": "ควรงดกิจกรรมกลางแจ้ง และอยู่ในอาคาร"}
+
+CSS = """
+<style>
+.pm-hero{border-radius:18px;padding:22px 26px;color:#fff;margin:4px 0 14px}
+.pm-hero .k{font-size:.95rem;opacity:.9}
+.pm-hero .v{font-size:3rem;font-weight:700;line-height:1.1;margin:4px 0}
+.pm-hero .v small{font-size:1.1rem;font-weight:500;opacity:.9}
+.pm-hero .l{font-size:1.15rem;font-weight:600}
+.pm-hero .a{font-size:.95rem;margin-top:6px;opacity:.95}
+.pm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:4px 0 8px}
+.pm-card{background:#fff;border:1px solid #e6e4dc;border-radius:14px;padding:12px 14px}
+.pm-card .n{font-size:.9rem;color:#555}
+.pm-card .v{font-size:1.6rem;font-weight:700;margin-top:2px}
+.pm-card .d{font-size:.78rem;color:#666}
+.pm-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.pm-badge{display:inline-block;background:#f0efe9;border-radius:999px;padding:3px 10px;font-size:.8rem;color:#444}
+</style>
+"""
+
+
 def band(v):
     for hi, color, label in BANDS:
         if v <= hi:
@@ -100,9 +125,9 @@ def metrics_table(pred):
 
 
 # ----------------------------------------------------------------------------- page
-st.title("PM2.5 และจุดความร้อน: เพชรบูรณ์และจังหวัดรอบข้าง")
-st.caption("ค่า PM2.5 เป็นผลโมเดล CAMS (ผ่าน Open-Meteo) ไม่ใช่ค่าวัดจากสถานีจริง ความละเอียดหยาบ "
-           "ยอดฝุ่นช่วงเผาอาจต่ำกว่าสถานีวัดจริง | จุดความร้อนจาก NASA FIRMS (VIIRS)")
+st.markdown(CSS, unsafe_allow_html=True)
+st.title("ฝุ่น PM2.5 พรุ่งนี้เป็นยังไง?")
+st.caption("พยากรณ์ PM2.5 วันถัดไปของเพชรบูรณ์และจังหวัดรอบข้าง อัปเดตอัตโนมัติทุก 6 ชั่วโมง")
 
 if not (DATA / "features.csv").exists() or not (DATA / "hotspots_app.csv").exists():
     st.error("ยังไม่พบข้อมูล: รัน collect_*.py, build_features.py และ export_hotspots.py ก่อน")
@@ -117,8 +142,38 @@ with st.sidebar:
     prov = st.selectbox("จังหวัด", list(LOCATIONS), format_func=lambda k: THAI.get(k, k))
     day = st.date_input("วันที่", value=dmax, min_value=dmin, max_value=dmax)
     st.caption(f"ข้อมูล: {dmin} ถึง {dmax}")
+    st.divider()
+    st.caption("ค่า PM2.5 เป็นผลโมเดล CAMS (ผ่าน Open-Meteo) ไม่ใช่ค่าวัดจากสถานีจริง ความละเอียดหยาบ "
+               "ยอดฝุ่นช่วงเผาอาจต่ำกว่าสถานีวัดจริง | จุดความร้อนจาก NASA FIRMS (VIIRS)")
+    st.caption("[ซอร์สโค้ดบน GitHub](https://github.com/jimmysxvii/pm25-map)")
 
-tab_map, tab_pred, tab_season = st.tabs(["แผนที่", "ผลการทำนาย", "ฤดูกาล"])
+fc = next_day_forecast()
+if fc is not None:
+    fc = fc.set_index("location")
+    if prov in fc.index:
+        r = fc.loc[prov]
+        color, label = band(float(r["forecast"]))
+        nxt = (r["date"] + pd.Timedelta(days=1)).strftime("%d/%m/%Y")
+        st.markdown(
+            f"<div class='pm-hero' style='background:{color}'>"
+            f"<div class='k'>พยากรณ์ {THAI[prov]} · {nxt}</div>"
+            f"<div class='v'>{r['forecast']:.0f} <small>µg/m³</small></div>"
+            f"<div class='l'>{label}</div><div class='a'>{ADVICE[label]}</div></div>",
+            unsafe_allow_html=True)
+    cards = []
+    for loc in LOCATIONS:
+        if loc not in fc.index:
+            continue
+        v = float(fc.loc[loc, "forecast"]); now = float(fc.loc[loc, "pm25"])
+        c, lab = band(v)
+        arrow = "▲" if v > now + 0.5 else ("▼" if v < now - 0.5 else "■")
+        cards.append(f"<div class='pm-card'><div class='n'><span class='pm-dot' style='background:{c}'></span>{THAI[loc]}</div>"
+                     f"<div class='v'>{v:.0f}</div><div class='d'>{arrow} วันนี้ {now:.0f} · {lab.split(' (')[0]}</div></div>")
+    st.markdown(f"<div class='pm-cards'>{''.join(cards)}</div>", unsafe_allow_html=True)
+    last = fc["date"].max().strftime("%d/%m/%Y")
+    st.markdown(f"<span class='pm-badge'>ข้อมูลล่าสุด {last} · โมเดล Ridge (MAE ≈ 3.6 µg/m³)</span>", unsafe_allow_html=True)
+
+tab_map, tab_pred, tab_season = st.tabs(["🗺️ แผนที่", "📈 ความแม่นของโมเดล", "📅 ฤดูกาล"])
 
 # ------------------------------------------------------------------------------ map
 with tab_map:
@@ -126,7 +181,7 @@ with tab_map:
     hs = hotspots_on(str(day))
     lat0, lon0 = LOCATIONS[prov]
 
-    m = folium.Map(location=[lat0, lon0], zoom_start=8, tiles="OpenStreetMap")
+    m = folium.Map(location=[lat0, lon0], zoom_start=8, tiles="CartoDB positron")
     folium.Circle([lat0, lon0], radius=100_000, color="#555", weight=1, fill=False, dash_array="6",
                   tooltip="รัศมี 100 กม.").add_to(m)
     for r in hs.itertuples():
@@ -153,15 +208,8 @@ with tab_map:
     c3.metric("hotspot ทั้งพื้นที่ในวันนั้น", len(hs))
     st.caption("วงกลมใหญ่ = ค่า PM2.5 เฉลี่ยรายวันของแต่ละจังหวัด (สีตามระดับ) | จุดแดง = hotspot | "
                "วงประ = รัศมี 100 กม. รอบจังหวัดที่เลือก | วันที่นับตามเวลาไทย")
-    st.markdown(" ".join(f"<span style='color:{c}'>●</span> {l}" for _, c, l in BANDS), unsafe_allow_html=True)
+    st.markdown(" &nbsp; ".join(f"<span class='pm-dot' style='background:{c}'></span>{l}" for _, c, l in BANDS), unsafe_allow_html=True)
 
-    fc = next_day_forecast()
-    if fc is not None:
-        st.subheader("พยากรณ์ PM2.5 วันถัดไป (Ridge)")
-        show = fc.assign(จังหวัด=fc["location"].map(THAI), วันที่ข้อมูลล่าสุด=fc["date"].dt.date,
-                         ค่าล่าสุด=fc["pm25"].round(1), พยากรณ์วันถัดไป=fc["forecast"].round(1))
-        st.dataframe(show[["จังหวัด", "วันที่ข้อมูลล่าสุด", "ค่าล่าสุด", "พยากรณ์วันถัดไป"]], hide_index=True)
-        st.caption("คำนวณจากแถวข้อมูลล่าสุดในฐานข้อมูล ถ้าไม่ได้รัน collect_airweather.py --recent ก็จะเป็นของเมื่อวันที่ระบุ")
 
 # ------------------------------------------------------------------------ predictions
 with tab_pred:
