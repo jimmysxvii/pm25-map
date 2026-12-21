@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ฝุ่นเพชรบูรณ์ · พยากรณ์ PM2.5 วันถัดไป</title>
-<meta name="description" content="แผนที่และพยากรณ์ฝุ่น PM2.5 วันถัดไป เพชรบูรณ์ พิษณุโลก เลย ชัยภูมิ นครสวรรค์ อัปเดตอัตโนมัติทุก 6 ชั่วโมง">
+<meta name="description" content="แผนที่และพยากรณ์ฝุ่น PM2.5 วันถัดไป เพชรบูรณ์ พิษณุโลก พิจิตร เลย ชัยภูมิ นครสวรรค์ อัปเดตอัตโนมัติทุก 6 ชั่วโมง">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230f6b4f'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -447,8 +447,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     document.getElementById("t-fire-label").textContent = `จุดความร้อน (${fires})`;
     document.getElementById("t-fire").title = `จุดความร้อน ${d.hotspot_days} วันล่าสุด: ${fires} จุด`;
     document.getElementById("updated").textContent = `ข้อมูลล่าสุด ${fmtLong(parse(d.latest_date))}`;
-    document.getElementById("s-mae").textContent = d.model.mae.toFixed(2);
-    document.getElementById("s-gain").textContent = `~${Math.round((1 - d.model.mae / d.model.baseline_mae) * 100)}%`;
+    if (d.model.mae != null) {
+      document.getElementById("s-mae").textContent = d.model.mae.toFixed(2);
+      document.getElementById("s-gain").textContent = `~${Math.round((1 - d.model.mae / d.model.baseline_mae) * 100)}%`;
+    }
     drawFires(); select(sel, false); fitAll();
     document.getElementById("loading").classList.add("done");
     fetch("provinces.geojson").then((r) => r.json()).then((g) => { provLayer.addData(g); provLayer.setStyle(provStyle); provLayer.bringToBack(); fitAll(); }).catch(() => {});

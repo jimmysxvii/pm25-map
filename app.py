@@ -17,7 +17,7 @@ from common import LOCATIONS
 
 DATA = Path(__file__).parent / "data"
 THAI = {"phetchabun": "เพชรบูรณ์", "phitsanulok": "พิษณุโลก", "loei": "เลย",
-        "chaiyaphum": "ชัยภูมิ", "nakhon_sawan": "นครสวรรค์"}
+        "chaiyaphum": "ชัยภูมิ", "nakhon_sawan": "นครสวรรค์", "phichit": "พิจิตร"}
 MODEL_LABEL = {"persistence": "ใช้ค่าวันนี้ (baseline)", "climatology": "ค่าเฉลี่ยรายเดือน",
                "ridge": "Ridge", "hgb_no_fire": "Boosting (ไม่มี hotspot)", "hgb_all": "Boosting (มี hotspot)"}
 

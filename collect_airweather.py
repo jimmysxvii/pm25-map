@@ -3,6 +3,7 @@
 Usage:
   python collect_airweather.py --start 2023-01-01          # backfill history
   python collect_airweather.py --recent                    # last few days (run hourly)
+  python collect_airweather.py --start 2023-01-01 --only phichit   # backfill one new location
 """
 import argparse
 from datetime import date, timedelta
@@ -37,8 +38,10 @@ def chunks(start, end, days=180):
         cur = nxt + timedelta(days=1)
 
 
-def backfill(con, start, end):
+def backfill(con, start, end, only=None):
     for loc, (lat, lon) in LOCATIONS.items():
+        if only and loc not in only:
+            continue
         for a, b in chunks(start, end):
             base = {"latitude": lat, "longitude": lon, "timezone": TIMEZONE,
                     "start_date": a.isoformat(), "end_date": b.isoformat()}
@@ -65,10 +68,11 @@ if __name__ == "__main__":
     p.add_argument("--start", default="2023-01-01")
     p.add_argument("--end", default=date.today().isoformat())
     p.add_argument("--recent", action="store_true")
+    p.add_argument("--only", nargs="*", help="backfill only these location keys (e.g. a newly added province)")
     args = p.parse_args()
     con = get_db()
     if args.recent:
         recent(con)
     else:
-        backfill(con, date.fromisoformat(args.start), date.fromisoformat(args.end))
+        backfill(con, date.fromisoformat(args.start), date.fromisoformat(args.end), args.only)
     con.close()
